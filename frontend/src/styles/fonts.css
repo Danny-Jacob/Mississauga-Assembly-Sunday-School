@@ -1,0 +1,26 @@
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+@font-face {
+  font-family: "DM Sans Variable";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+.sign-in {
+  max-width: 540px;
+}
+.sign-in h1 {
+  font-size: 3.1rem;
+  margin-top: 0.65rem;
+}
+.sign-in .form-card {
+  padding: clamp(1.35rem, 3.5vw, 2.6rem);
+}
