@@ -76,7 +76,9 @@ export interface FAQ extends Meta {
   category: string;
   answer: string;
 }
+export type PageCopy = Record<string, {title:string; intro:string}>;
 export interface Settings {
+  pageCopy?: PageCopy;
   schoolName: string;
   about: string;
   faith: string;

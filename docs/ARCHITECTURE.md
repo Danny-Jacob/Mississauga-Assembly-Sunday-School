@@ -34,4 +34,20 @@ Teachers can base a new draft on a published lesson or challenge without changin
 
 Lessons contain Scripture, teaching text, activities, optional media and downloadable resources. Challenges reference lessons and hold private answer keys. Events have distinct editorial and calendar states. Teachers have public profile fields only. FAQs are curated. Visitor questions pass through an approval state and only the question, category and approved answer can appear publicly. Prayer records are private. Site settings select features by ID. Sessions store token digests and expiration times. The public API projects allowlisted fields from these models. Staff mutations validate complete inputs and revision numbers.
 
-The API groups are `/api/auth`, `/api/public`, `/api/staff` and `/api/media`. See [the API reference](API.md) for endpoints. Replace the injected repository and media adapters to introduce MongoDB and object storage later.
+The API groups are `/api/auth`, `/api/public`, `/api/staff` and `/api/media`. See [the API reference](API.md) for endpoints. The backend opens one official MongoDB driver pool per process and selects `mississauga_sunday_school`. Startup pings the database, creates missing application collections with validators, and ensures the required indexes before accepting HTTP traffic.
+
+## Persistence and concurrency
+
+| Collections | Stored records |
+| --- | --- |
+| lessons, challenges, events, teachers, faqs | Editorial content with stable string IDs, ownership, status and revision. Challenges refer to lessons by ID |
+| settings | The site singleton and its featured content references |
+| prayers, questions | Private requests and moderated Q&A |
+| accounts, sessions | Staff roles and password hashes, session token digests, account revisions and TTL expiration dates |
+| media, assets.files, assets.chunks | Attachment metadata and GridFS binary streams with byte-range support |
+| receipts | Short-lived submission fingerprints and expiry for retry handling |
+| migrations, writeGuards | Once-only seed markers and transaction coordination across API processes |
+
+Updates and deletions compare the stored revision atomically. Transactions serialize related editorial changes and account administration across processes. Withdrawing or deleting a featured record clears its homepage reference in the same transaction. A transaction commits each submission together with its retry receipt. Each file upload commits the attachment metadata, GridFS file and all binary chunks together. Unique normalized usernames and TTL indexes enforce account uniqueness and eventual expiry. Authorization also checks the session expiration on each request.
+
+The public projections keep private submissions, unpublished materials and answer keys off the public API. Challenge grading is anonymous and stateless. The browser retains current exercise progress until the visitor leaves the page. Request throttling uses process-local counters.

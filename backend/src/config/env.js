@@ -28,7 +28,7 @@ export function readConfig(input = process.env) {
       .string()
       .min(12)
       .refine((s) => Buffer.byteLength(s) <= 72),
-    UPLOAD_DIR: z.string().optional(),
+    MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
     SEED_SAMPLES: z.enum(["true", "false"]).default("true"),
   });
   const parsed = schema.safeParse(input);
@@ -74,9 +74,7 @@ export function readConfig(input = process.env) {
     sameSite: v.COOKIE_SAME_SITE,
     proxy: v.TRUST_PROXY_HOPS,
     sample: v.SEED_SAMPLES === "true",
-    uploads: v.UPLOAD_DIR
-      ? path.resolve(v.UPLOAD_DIR)
-      : path.join(root, "uploads"),
+    mongoUri: v.MONGODB_URI,
     accounts: [
       { username: v.ADMIN_USERNAME, password: v.ADMIN_PASSWORD, role: "ADMIN" },
       {

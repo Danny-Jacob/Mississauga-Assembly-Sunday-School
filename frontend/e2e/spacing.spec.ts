@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const widths = [390, 1280];
+const widths = [390, 768, 1280];
 
 test("search icons leave room for text in public and staff search fields", async ({ page }) => {
   const login = await page.request.post("/api/auth/login", {

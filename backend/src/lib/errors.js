@@ -19,6 +19,19 @@ export function errorHandler(err, _req, res, _next) {
     for (const item of err.issues) {
       fields[item.path.join(".") || "form"] ??= item.message;
     }
+  } else if (err.code === 11000) {
+    status = 409;
+    message = "This record already exists.";
+  } else if (
+    [
+      "MongoNetworkError",
+      "MongoNetworkTimeoutError",
+      "MongoServerSelectionError",
+      "MongoNotConnectedError",
+    ].includes(err.name)
+  ) {
+    status = 503;
+    message = "Database unavailable.";
   } else if (err instanceof HttpError) {
     ({ status, message, fields } = err);
   } else if (

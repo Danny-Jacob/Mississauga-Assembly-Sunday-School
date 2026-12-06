@@ -8,6 +8,11 @@ import {
   pageOf,
 } from "./projections.js";
 const teaching = new Set(["lessons", "challenges"]);
+const featuredFields = {
+  lessons: "featuredLesson",
+  challenges: "featuredChallenge",
+  events: "featuredEvent",
+};
 export function checkKind(kind, user) {
   if (!kinds.includes(kind)) fail(404, "Collection not found.");
   if (user.role !== "ADMIN" && !teaching.has(kind))
@@ -22,10 +27,7 @@ function canRead(row, user) {
 }
 export function contentService(repos, media) {
   const published = async (kind) =>
-    sortRows(
-      kind,
-      (await repos[kind].list()).filter((r) => r.status === "published"),
-    );
+    sortRows(kind, await repos[kind].list({ status: "published" }));
   const isPublic = async (kind, id) =>
     id ? (await repos[kind].get(id))?.status === "published" : false;
   async function requirePublished(kind, id) {
@@ -40,11 +42,18 @@ export function contentService(repos, media) {
     if (!row || !canRead(row, user)) fail(404, "Record not found.");
     return row;
   }
-  let edits = Promise.resolve();
-  function exclusive(fn) {
-    const output = edits.then(fn);
-    edits = output.catch(() => {});
-    return output;
+  const exclusive = (work) => repos.exclusive("editorial", work);
+  async function clearFeatured(kind, id) {
+    const field = featuredFields[kind];
+    if (!field) return;
+    const settings = await repos.settings.get("site");
+    if (settings[field] === id) {
+      await repos.settings.replace(
+        "site",
+        { ...settings, [field]: "" },
+        settings.revision,
+      );
+    }
   }
   async function safeChallenge(row, detail = false) {
     const result = project("challenges", row, detail);
@@ -177,6 +186,8 @@ export function contentService(repos, media) {
             });
         }
         await media.validate(kind, input, user);
+        if (old?.status === "published" && input.status !== "published")
+          await clearFeatured(kind, id);
         const row = { ...input, ownerId: old?.ownerId || user.id };
         return id
           ? repos[kind].replace(id, row, revision)
@@ -202,6 +213,7 @@ export function contentService(repos, media) {
             "Reassign or unlink this lesson’s challenges before deleting it.",
           );
         await repos[kind].remove(id, revision);
+        await clearFeatured(kind, id);
       }),
     async settings() {
       return repos.settings.get("site");
@@ -209,15 +221,12 @@ export function contentService(repos, media) {
     saveSettings: (input, revision) =>
       exclusive(async () => {
         const next = settingsSchema.parse(input);
-        for (const [field, kind] of [
-          ["featuredLesson", "lessons"],
-          ["featuredChallenge", "challenges"],
-          ["featuredEvent", "events"],
-        ])
+        for (const [kind, field] of Object.entries(featuredFields))
           if (next[field] && !(await isPublic(kind, next[field])))
             fail(422, "Only published content can be featured.", {
               [field]: "Choose published content.",
             });
+        if (next.pageCopy === undefined) next.pageCopy = (await repos.settings.get("site")).pageCopy || {};
         return repos.settings.replace("site", next, revision);
       }),
     async overview(user) {

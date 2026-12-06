@@ -29,6 +29,7 @@ export function publicRoutes(content, intake) {
   const r = Router(),
     submitLimit = limiter(15 * 60_000, 12),
     playLimit = limiter(60_000, 45);
+  r.get("/page-copy", async (_req, res) => ok(res, (await content.settings()).pageCopy || {}));
   r.get("/home", async (_q, res) => ok(res, await content.home()));
   r.get("/about", async (_q, res) => ok(res, await content.about()));
   for (const k of ["lessons", "challenges", "events", "teachers", "faqs"]) {

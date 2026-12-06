@@ -82,7 +82,9 @@ export default function Workspace({ role }: { role: Role }) {
   if (!user) return null;
   if (user.role !== role) return <Navigate to={baseFor(user.role)} replace />;
   const available = role === "ADMIN" ? links : links.slice(0, 3);
-  const permitted = available.some(([key]) => key === section);
+  const segments = rest.replace(/\/+$/, "").split("/");
+  const validPath = segments.length === 1 || (Object.hasOwn(collections, section) && !!id && (segments.length === 2 || (segments.length === 3 && action === "copy" && id !== "new")));
+  const permitted = validPath && available.some(([key]) => key === section);
   return (
     <div className="workspace">
       <a className="skip" href="#main">

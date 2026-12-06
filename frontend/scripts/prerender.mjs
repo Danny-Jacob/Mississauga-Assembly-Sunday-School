@@ -4,7 +4,7 @@ import { loadEnv } from "vite";
 const env = { ...loadEnv("production", process.cwd(), ""), ...process.env };
 const dist = path.resolve("dist");
 const template = await fs.readFile(path.join(dist, "index.html"), "utf8");
-const origin = new URL(env.VITE_SITE_URL || env.URL || "http://localhost:5173")
+const origin = new URL(env.VITE_SITE_URL || "http://localhost:5173")
   .origin;
 const esc = (s) =>
   String(s).replace(
@@ -150,25 +150,6 @@ await fs.writeFile(
   "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /teacher\nDisallow: /staff\nDisallow: /api/\nSitemap: " +
     origin +
     "/sitemap.xml\n",
-);
-let redirects = "";
-if (env.API_PROXY_TARGET) {
-  const target = new URL(env.API_PROXY_TARGET);
-  if (
-    target.protocol !== "https:" &&
-    target.hostname !== "127.0.0.1" &&
-    target.hostname !== "localhost"
-  )
-    throw new Error("API_PROXY_TARGET requires an HTTPS origin.");
-  redirects = "/api/* " + target.origin + "/api/:splat 200!\n";
-}
-await fs.writeFile(
-  path.join(dist, "_redirects"),
-  redirects + "/* /index.html 200\n",
-);
-await fs.writeFile(
-  path.join(dist, "_headers"),
-  "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n",
 );
 console.log(
   "Generated " +

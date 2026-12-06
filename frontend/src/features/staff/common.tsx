@@ -176,7 +176,7 @@ export function RemoveDialog({
         if (!op.busy) onClose();
       }}
     >
-      <p>“{title}” will be permanently removed from this running server.</p>
+      <p>“{title}” will be permanently deleted.</p>
       <Errors error={op.error} />
       <div className="actions">
         <button

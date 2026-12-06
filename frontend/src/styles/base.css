@@ -702,3 +702,9 @@ fieldset {
     scroll-behavior: auto !important;
   }
 }
+
+/* Editorial text can include long references and unbroken titles. */
+.page-head, .hero-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -21,8 +21,7 @@ export default function Prayer() {
             share only what the team needs to know.
           </p>
           <p className="hint">
-            This version uses temporary storage. Requests are cleared when the
-            server restarts.
+            Authorized administrators can review your request, update its status and delete it after follow-up.
           </p>
         </aside>
       </div>

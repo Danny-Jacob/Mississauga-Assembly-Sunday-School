@@ -1,6 +1,6 @@
 import { once } from "node:events";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { testReplica } from "../../backend/test/replica.js";
+import { testDatabase } from "../../backend/test/database.js";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { createApp } from "../../backend/src/app.js";
@@ -8,7 +8,10 @@ import { readConfig } from "../../backend/src/config/env.js";
 
 async function startServices() {
   const host = "127.0.0.1";
+  const replica = await testReplica();
+  const database = testDatabase(replica.uri);
   const config = readConfig({
+    MONGODB_URI: replica.uri,
     NODE_ENV: "test",
     PORT: "4182",
     HOST: host,
@@ -18,9 +21,11 @@ async function startServices() {
     TEACHER_USERNAME: process.env.E2E_TEACHER_USER,
     TEACHER_PASSWORD: process.env.E2E_TEACHER_PASS,
     SEED_SAMPLES: "true",
-    UPLOAD_DIR: path.join(tmpdir(), "assembly-browser-test-uploads"),
   });
-  const api = await createApp({ ...config, logging: false });
+  const api = await createApp({ ...config, ...database.config, logging: false }).catch(async error => {
+    try { await database.dispose(); } finally { await replica.close(); }
+    throw error;
+  });
   const server = api.app.listen(config.port, host);
   let frontend;
   async function stop() {
@@ -31,6 +36,7 @@ async function startServices() {
       await closed;
     }
     await api.close();
+    try { await database.dispose(); } finally { await replica.close(); }
   }
   try {
     await once(server, "listening");

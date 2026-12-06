@@ -8,16 +8,6 @@ export const safeAccount = (row) =>
 export async function createAuth(repos, config) {
   const rounds = config.rounds || 12;
   const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), rounds);
-  for (const seed of config.accounts) {
-    const passwordHash = await bcrypt.hash(seed.password, rounds);
-    await repos.accounts.insert({
-      id: "initial-" + seed.role.toLowerCase(),
-      username: seed.username,
-      role: seed.role,
-      passwordHash,
-      active: true,
-    });
-  }
   const cookieName = "ss_session";
   const maxAge = config.hours * 3600000;
   const options = {
@@ -32,12 +22,7 @@ export async function createAuth(repos, config) {
       .map((c) => c.trim())
       .find((c) => c.startsWith(cookieName + "="))
       ?.slice(cookieName.length + 1) || "";
-  let serial = Promise.resolve();
-  function exclusive(fn) {
-    const result = serial.then(fn);
-    serial = result.catch(() => {});
-    return result;
-  }
+  const exclusive = (work) => repos.exclusive("accounts", work);
   async function current(req) {
     const token = cookieValue(req);
     if (!/^[a-f0-9]{64}$/.test(token)) return null;
@@ -51,9 +36,9 @@ export async function createAuth(repos, config) {
   return {
     current,
     async login(req, res, input) {
-      const row = (await repos.accounts.list()).find(
-        (a) => a.username.toLowerCase() === input.username.toLowerCase(),
-      );
+      const [row] = await repos.accounts.list({
+        usernameKey: input.username.toLowerCase(),
+      });
       const valid = await bcrypt.compare(
         input.password,
         row?.passwordHash || dummy,
@@ -61,9 +46,8 @@ export async function createAuth(repos, config) {
       if (!valid || !row?.active)
         fail(401, "The username or password is incorrect.");
       const old = cookieValue(req);
-      if (old) await repos.sessions.clearWhere((s) => s.id === digest(old));
+      if (old) await repos.sessions.clear({ _id: digest(old) });
       const token = randomBytes(32).toString("hex");
-      await repos.sessions.clearWhere((s) => s.expires <= Date.now());
       await repos.sessions.insert({
         id: digest(token),
         accountId: row.id,
@@ -75,7 +59,7 @@ export async function createAuth(repos, config) {
     },
     async logout(req, res) {
       const token = cookieValue(req);
-      if (token) await repos.sessions.clearWhere((s) => s.id === digest(token));
+      if (token) await repos.sessions.clear({ _id: digest(token) });
       res.clearCookie(cookieName, options);
     },
     protect: async (req, _res, next) => {
@@ -123,7 +107,7 @@ export async function createAuth(repos, config) {
         const row = id
           ? await repos.accounts.replace(id, values, revision)
           : await repos.accounts.insert(values);
-        if (id) await repos.sessions.clearWhere((s) => s.accountId === id);
+        if (id) await repos.sessions.clear({ accountId: id });
         return safeAccount(row);
       }),
     remove: (actor, id, revision) =>
@@ -138,7 +122,7 @@ export async function createAuth(repos, config) {
         )
           fail(409, "Keep at least one active administrator.");
         await repos.accounts.remove(id, revision);
-        await repos.sessions.clearWhere((s) => s.accountId === id);
+        await repos.sessions.clear({ accountId: id });
       }),
   };
 }

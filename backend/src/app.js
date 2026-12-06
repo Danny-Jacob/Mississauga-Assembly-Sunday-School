@@ -2,22 +2,27 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { readConfig } from "./config/env.js";
-import { makeRepositories } from "./repositories/memory.js";
-import { seedData } from "./repositories/seed.js";
+import { connectMongo } from "./repositories/mongo.js";
+import { seedDatabase } from "./repositories/bootstrap.js";
 import { createAuth } from "./services/auth.js";
-import { TemporaryFileStorage, mediaService } from "./services/media.js";
+import { mediaService } from "./services/media.js";
 import { contentService } from "./services/content.js";
 import { intakeService } from "./services/intake.js";
 import { errorHandler, fail, ok } from "./lib/errors.js";
 import { login, identifier } from "./validators/content.js";
 import { publicRoutes, limiter } from "./routes/public.js";
 import { staffRoutes } from "./routes/staff.js";
-export async function createApp(config = readConfig(), adapters = {}) {
-  const repos =
-    adapters.repositories || makeRepositories(seedData(config.sample));
-  const storage =
-    adapters.storage || (await new TemporaryFileStorage(config.uploads).init());
-  const auth = await createAuth(repos, config);
+export async function createApp(config = readConfig()) {
+  const mongo = await connectMongo(config);
+  const { repositories: repos, storage } = mongo;
+  let auth;
+  try {
+    await seedDatabase(repos, config);
+    auth = await createAuth(repos, config);
+  } catch (error) {
+    await mongo.close();
+    throw error;
+  }
   const media = mediaService(repos, storage),
     content = contentService(repos, media),
     intake = intakeService(repos);
@@ -63,9 +68,14 @@ export async function createApp(config = readConfig(), adapters = {}) {
     }),
   );
   app.use("/api", limiter(60000, 350), express.json({ limit: "256kb" }));
-  app.get("/api/health", (_q, res) =>
-    ok(res, { status: "ok", storage: "temporary" }),
-  );
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await mongo.ping();
+    } catch {
+      fail(503, "Database unavailable.");
+    }
+    ok(res, { status: "ok", storage: "mongodb" });
+  });
   app.post("/api/auth/login", limiter(15 * 60_000, 20), async (req, res) =>
     ok(res, await auth.login(req, res, login.parse(req.body))),
   );
@@ -85,5 +95,5 @@ export async function createApp(config = readConfig(), adapters = {}) {
   app.use("/api/staff", staffRoutes(content, intake, auth, media));
   app.use(() => fail(404, "This endpoint does not exist."));
   app.use(errorHandler);
-  return { app, close: () => storage.close?.(), repositories: repos };
+  return { app, close: mongo.close, repositories: repos };
 }

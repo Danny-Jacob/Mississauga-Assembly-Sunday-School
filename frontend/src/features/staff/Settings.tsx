@@ -50,6 +50,8 @@ function SettingsForm({
   reload: () => void;
 }) {
   const { revision, ...settings } = current;
+  const [page, setPage] = useState("home");
+  const [pageCopy, setPageCopy] = useState(settings.pageCopy || {});
   const [v, setV] = useState(() => ({
     schoolName: settings.schoolName,
     about: settings.about,
@@ -70,13 +72,16 @@ function SettingsForm({
       onSubmit={(e) => {
         e.preventDefault();
         void op.run(
-          () => request("/staff/settings", "PUT", { record: v, revision }),
+          () => request("/staff/settings", "PUT", { record: {...v, pageCopy}, revision }),
           "Website settings saved.",
           reload,
         );
       }}
     >
       <fieldset disabled={op.busy}>
+        <h2>Public page introductions</h2>
+        <Field label="Public page" value={page} onChange={setPage} options={["home","lessons","challenges","events","about","prayer","questions"]} />
+        {(["title","intro"] as const).map(key => <Field key={key} label={key === "title" ? "Page heading" : "Page introduction"} area={key === "intro"} value={pageCopy[page]?.[key] || ""} help="Leave blank to use the original wording." onChange={value => setPageCopy(old => ({...old,[page]:{...(old[page] || {title:"",intro:""}),[key]:value}}))} />)}
         {(
           [
             ["schoolName", "School name"],

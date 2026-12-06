@@ -108,6 +108,7 @@ export function sortRows(kind, rows) {
 }
 export const safeSettings = (row) =>
   pick(row, [
+    "pageCopy",
     "schoolName",
     "about",
     "faith",

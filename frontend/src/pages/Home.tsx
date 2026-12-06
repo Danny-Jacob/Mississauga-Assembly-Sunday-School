@@ -15,7 +15,7 @@ import { Empty, Loading, Problem } from "../components/Feedback";
 import { useData } from "../hooks/useData";
 import { dateLabel, activityNames, type HomeData } from "../types";
 import "../styles/home.css";
-function Hero({ lessonId }: { lessonId?: string }) {
+function Hero({ lessonId, copy }: { lessonId?: string; copy?: {title:string; intro:string} }) {
   return (
     <section className="hero">
       <div className="wrap hero-grid">
@@ -24,7 +24,7 @@ function Hero({ lessonId }: { lessonId?: string }) {
             <Sun size={20} /> Welcome to Sunday School
           </div>
           <h1>
-            Little hearts,
+            {copy?.title || <>Little hearts,
             <br />
             <em>
               big faith.
@@ -37,11 +37,10 @@ function Hero({ lessonId }: { lessonId?: string }) {
                   strokeLinecap="round"
                 />
               </svg>
-            </em>
+            </em></>}
           </h1>
           <p>
-            Explore Bible stories, learn a verse by heart, and grow together at
-            Mississauga Assembly Sunday School.
+            {copy?.intro || "Explore Bible stories, learn a verse by heart, and grow together at Mississauga Assembly Sunday School."}
           </p>
           <div className="actions">
             <Link
@@ -88,7 +87,7 @@ export default function Home() {
   const s = data?.settings;
   return (
     <>
-      <Hero lessonId={lesson?.id} />
+      <Hero copy={data?.settings.pageCopy?.home} lessonId={lesson?.id} />
       {loading && <Loading />}
       {error && (
         <div className="wrap">

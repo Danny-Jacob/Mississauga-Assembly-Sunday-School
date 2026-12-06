@@ -138,11 +138,12 @@ export function Modal({
       <div className="row spread">
         <h2 id={id}>{title}</h2>
         <button
-          className="icon-btn"
-          aria-label="Close dialog"
+          className="btn quiet small"
+          type="button"
+          aria-label="Back"
           onClick={onClose}
         >
-          <X />
+          Back
         </button>
       </div>
       {children}

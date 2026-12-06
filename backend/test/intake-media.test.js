@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { fixture, headers, editable, contentPath } from "./fixture.js";
 test("anonymous prayers discard identifying inputs, deduplicate retries and stay private throughout review", async (t) => {
-  const f = await fixture(t),
+  const f = await fixture(t, { sample: false }),
     admin = await f.sign("ADMIN");
   const body = {
     submissionId: randomUUID(),
@@ -42,7 +42,7 @@ test("anonymous prayers discard identifying inputs, deduplicate retries and stay
     .expect(200);
 });
 test("named prayer input validation and honeypot", async (t) => {
-  const f = await fixture(t);
+  const f = await fixture(t, { sample: false });
   await f.api
     .post("/api/public/prayers")
     .set(headers)
@@ -56,7 +56,7 @@ test("named prayer input validation and honeypot", async (t) => {
   assert.equal((await f.repositories.prayers.list()).length, 0);
 });
 test("question approval exposes only edited wording, approved answer and category; rejection removes it", async (t) => {
-  const f = await fixture(t);
+  const f = await fixture(t, { sample: false });
   const admin = await f.sign("ADMIN");
   const v = {
     name: "Private submitter",
@@ -164,18 +164,26 @@ test("media is typed, compressed and stays private until its record is published
   const resource = await admin.get(pdf.body.data.url).expect(200);
   assert.match(resource.headers["content-disposition"], /attachment/);
 });
-test("new process repositories contain no previous private submissions", async (t) => {
-  const one = await fixture(t);
+test("private submissions survive a new backend instance on the same database", async (t) => {
+  const one = await fixture(t, { sample: false });
   await one.api
     .post("/api/public/prayers")
     .set(headers)
-    .send({ message: "Temporary prayer support." })
+    .send({ message: "Please remember our study group." })
     .expect(201);
-  const two = await fixture(t);
-  assert.equal((await two.repositories.prayers.list()).length, 0);
+  await one.close();
+  const { createApp } = await import("../src/app.js");
+  const two = await createApp(one.cfg);
+  try {
+    const rows = await two.repositories.prayers.list();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].message, "Please remember our study group.");
+  } finally {
+    await two.close();
+  }
 });
 test("separate submissions with the same wording get independent receipts, including clients without a retry ID", async (t) => {
-  const f = await fixture(t),
+  const f = await fixture(t, { sample: false }),
     body = { category: "General Questions", message: "What is a parable?" };
   const id = randomUUID();
   const send = (values) =>

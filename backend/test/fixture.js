@@ -1,13 +1,12 @@
 import request from "supertest";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { testDatabase } from "./database.js";
 import { createApp } from "../src/app.js";
 import { contentSchemas } from "../src/validators/content.js";
 export const headers = { "X-Sunday-School": "web" };
 export async function fixture(t, overrides = {}) {
-  const root = await mkdtemp(path.join(tmpdir(), "assembly-test-"));
+  const database = testDatabase(process.env.MONGODB_TEST_URI);
+  t.after(() => database.dispose());
   const accounts = ["ADMIN", "TEACHER"].map((role) => ({
     role,
     username: role.toLowerCase() + "-" + randomBytes(4).toString("hex"),
@@ -20,7 +19,7 @@ export async function fixture(t, overrides = {}) {
     hours: 1,
     proxy: 0,
     sample: true,
-    uploads: root,
+    ...database.config,
     accounts,
     rounds: 4,
     logging: false,
@@ -29,7 +28,6 @@ export async function fixture(t, overrides = {}) {
   const ctx = await createApp(cfg);
   t.after(async () => {
     await ctx.close();
-    await rm(root, { recursive: true, force: true });
   });
   const api = request(ctx.app);
   async function sign(role) {

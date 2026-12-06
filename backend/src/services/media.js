@@ -1,33 +1,7 @@
-import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { mkdir, mkdtemp, writeFile, unlink, rm } from "node:fs/promises";
 import sharp from "sharp";
 import { fileTypeFromBuffer } from "file-type";
 import { fail } from "../lib/errors.js";
-export class TemporaryFileStorage {
-  constructor(root) {
-    this.root = root;
-  }
-  async init() {
-    await mkdir(this.root, { recursive: true });
-    this.directory = await mkdtemp(path.join(this.root, "session-"));
-    return this;
-  }
-  async put(key, bytes) {
-    await writeFile(path.join(this.directory, key), bytes, { flag: "wx" });
-  }
-  open(key, range) {
-    return createReadStream(path.join(this.directory, key), range);
-  }
-  async remove(key) {
-    await unlink(path.join(this.directory, key));
-  }
-  async close() {
-    if (this.directory)
-      await rm(this.directory, { recursive: true, force: true });
-  }
-}
 const purposes = [
   "lesson-image",
   "lesson-video",
@@ -59,16 +33,16 @@ export function references(kind, row) {
 export function mediaService(repos, storage) {
   async function published(id) {
     const url = "/api/media/" + id;
-    const groups = await Promise.all(
-      ["lessons", "events", "teachers"].map(async (k) =>
-        (await repos[k].list()).some(
-          (row) =>
-            row.status === "published" &&
-            references(k, row).some(([value]) => value === url),
-        ),
-      ),
-    );
-    return groups.some(Boolean);
+    for (const kind of ["lessons", "events", "teachers"]) {
+      const rows = await repos[kind].list({ status: "published" });
+      if (
+        rows.some((row) =>
+          references(kind, row).some(([value]) => value === url),
+        )
+      )
+        return true;
+    }
+    return false;
   }
   return {
     async validate(kind, row, user) {
@@ -139,20 +113,7 @@ export function mediaService(repos, storage) {
       }
       const id = randomUUID(),
         key = id + "." + ext;
-      await storage.put(key, bytes);
-      try {
-        await repos.media.insert({
-          id,
-          key,
-          mime,
-          type,
-          size: bytes.length,
-          ownerId: user.id,
-        });
-      } catch (e) {
-        await storage.remove(key);
-        throw e;
-      }
+      await storage.save({ id, key, mime, type, ownerId: user.id }, bytes);
       return { url: "/api/media/" + id, type, size: bytes.length };
     },
     async serve(req, res, user) {

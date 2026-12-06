@@ -212,6 +212,7 @@ export function parseContent(kind, input) {
   return (relaxed ? draftSchemas[kind] : contentSchemas[kind]).parse(input);
 }
 export const settingsSchema = z.strictObject({
+  pageCopy: z.partialRecord(z.enum(["home","lessons","challenges","events","about","prayer","questions"]), z.strictObject({title:str(160),intro:str(900)})).optional(),
   schoolName: required(160),
   about: required(5000),
   faith: str(9000),

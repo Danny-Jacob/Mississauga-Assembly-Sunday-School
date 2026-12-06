@@ -8,7 +8,7 @@ const server = app.listen(config.port, config.host, () =>
       config.host +
       ":" +
       config.port +
-      " (temporary storage)",
+      " (MongoDB)",
   ),
 );
 for (const event of ["SIGINT", "SIGTERM"])

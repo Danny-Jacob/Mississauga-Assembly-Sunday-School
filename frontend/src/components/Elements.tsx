@@ -1,3 +1,6 @@
+import { useLocation } from "react-router-dom";
+import { useData } from "../hooks/useData";
+import type { PageCopy } from "../types";
 import type { ReactNode } from "react";
 import { BookOpen, ChevronLeft, Flower2, MapPin, Sprout } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -118,6 +121,8 @@ export function PageHead({
   children?: ReactNode;
   tone?: string;
 }) {
+  const key = useLocation().pathname.split("/")[1];
+  const copy = useData<PageCopy>("/public/page-copy").data?.[key];
   return (
     <header className={"page-head " + tone}>
       <div className="wrap">
@@ -125,8 +130,8 @@ export function PageHead({
           <Sprout size={17} />
           {label}
         </div>
-        <h1>{title}</h1>
-        {children && <p>{children}</p>}
+        <h1>{copy?.title || title}</h1>
+        {(copy?.intro || children) && <p>{copy?.intro || children}</p>}
       </div>
       <Flower2 className="head-flower" aria-hidden="true" />
     </header>

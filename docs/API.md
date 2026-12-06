@@ -6,7 +6,7 @@ All paths below are relative to `/api`. Successful responses use `{"data": ...}`
 
 | Method and path | Result |
 | --- | --- |
-| GET /health | Health and temporary storage mode |
+| GET /health | Pings the selected MongoDB database. Success returns `{"data":{"status":"ok","storage":"mongodb"}}`. A database outage returns HTTP 503 |
 | GET /public/home | Curated published homepage records and public settings |
 | GET /public/about | School information and published teacher profiles |
 | GET /public/{lessons,challenges,events,teachers,faqs} | Paged published summaries |
@@ -75,4 +75,6 @@ The upload receipt contains a URL like `/api/media/<id>`. Saving the record atta
 
 ## HTTP status conventions
 
-Use 200 for reads and successful updates, 201 for creation and received forms, 400 for unreadable bodies, 401 for missing or expired sessions, 403 for denied permissions or origins, 404 for unknown or unpublished records, 409 for conflicts, 413 for size limits, 415 for unsupported files, 422 for invalid values and 429 for throttling. Production responses omit stack traces. Request logs record method, status and duration.
+Use 200 for reads and successful updates, 201 for creation and received forms, 400 for unreadable bodies, 401 for missing or expired sessions, 403 for denied permissions or origins, 404 for unknown or unpublished records, 409 for conflicts, 413 for size limits, 415 for unsupported files, 422 for invalid values and 429 for throttling. Database unavailability returns 503. Production responses omit stack traces. Request logs record method, status and duration.
+
+GET /public/page-copy returns the administrator-defined headings and introductions keyed by public page. Administrators edit these through PUT /staff/settings using pageCopy and the current settings revision. Each heading permits 160 characters and each introduction permits 900. Blank values restore the built-in page wording.
