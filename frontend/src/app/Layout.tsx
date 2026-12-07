@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { DeveloperCredit } from "../components/DeveloperCredit";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   ChevronDown,
@@ -130,7 +131,10 @@ export default function Layout() {
             <Link to="/staff">Staff sign in</Link>
           </div>
         </div>
-        <div className="wrap foot-note">Mississauga Assembly Sunday School</div>
+        <div className="wrap foot-note">
+          <span>Mississauga Assembly Sunday School</span>
+          <DeveloperCredit />
+        </div>
       </footer>
     </>
   );

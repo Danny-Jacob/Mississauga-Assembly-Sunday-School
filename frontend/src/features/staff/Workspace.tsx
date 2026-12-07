@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "../../components/Elements";
+import { DeveloperCredit } from "../../components/DeveloperCredit";
 import { Loading, Problem, useToast } from "../../components/Feedback";
 import { useData } from "../../hooks/useData";
 import { ApiError, request, clearData } from "../../services/api";
@@ -171,6 +172,9 @@ export default function Workspace({ role }: { role: Role }) {
               <Inbox key={section} kind={section as "prayers" | "questions"} />
             )}
           </Suspense>
+          <footer className="staff-footer">
+            <DeveloperCredit />
+          </footer>
         </main>
       </div>
     </div>

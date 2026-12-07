@@ -422,11 +422,20 @@ p {
   text-decoration: underline;
 }
 .foot-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   border-top: 1px solid #cbd5c6;
   margin-top: 2rem;
   padding-block: 1rem;
   color: #57685c;
   font-size: 0.8rem;
+}
+.developer-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 label,
 .label,
