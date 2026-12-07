@@ -19,6 +19,7 @@ const About = lazy(() => import("./pages/About"));
 const Prayer = lazy(() => import("./pages/Prayer"));
 const Questions = lazy(() => import("./pages/Questions"));
 const SignIn = lazy(() => import("./features/staff/SignIn"));
+const Legal = lazy(() => import("./pages/Legal"));
 const Workspace = lazy(() => import("./features/staff/Workspace"));
 function NotFound() {
   return (
@@ -67,6 +68,8 @@ createRoot(document.getElementById("root")!).render(
               <Route path="about" element={<About />} />
               <Route path="prayer" element={<Prayer />} />
               <Route path="questions" element={<Questions />} />
+              <Route path="privacy" element={<Legal page="privacy" />} />
+              <Route path="terms" element={<Legal page="terms" />} />
               <Route path="staff" element={<SignIn />} />
               <Route path="*" element={<NotFound />} />
             </Route>

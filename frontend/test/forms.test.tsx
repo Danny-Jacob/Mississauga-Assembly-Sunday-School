@@ -66,6 +66,7 @@ describe("visitor forms", () => {
     fireEvent.change(screen.getByRole("textbox", { name: /Prayer request/ }), {
       target: { value: defaults.message },
     });
+    fireEvent.click(screen.getByLabelText("I agree to this use of my submission."));
     fireEvent.click(screen.getByText("Send private request"));
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     expect(
@@ -88,6 +89,7 @@ describe("visitor forms", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Your question" }), {
       target: { value: "What is a parable?" },
     });
+    fireEvent.click(screen.getByLabelText("I agree to this use of my submission."));
     fireEvent.click(screen.getByText("Send for review"));
     await screen.findByRole("alert");
     expect(

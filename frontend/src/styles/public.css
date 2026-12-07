@@ -493,3 +493,13 @@
     width: 58px;
   }
 }
+.legal-copy {
+  max-width: 850px;
+}
+.legal-copy h2 {
+  margin-top: 2rem;
+  font-size: 1.5rem;
+}
+.legal-copy p {
+  margin-top: 0.7rem;
+}

@@ -125,6 +125,7 @@ export default function Layout() {
             <Link to="/about">About &amp; teachers</Link>
             <Link to="/prayer">Prayer Corner</Link>
             <Link to="/questions">Bible Q&amp;A</Link>
+            <a href="mailto:saugasundayschool@gmail.com">saugasundayschool@gmail.com</a>
           </div>
           <div>
             <strong>Staff</strong>
@@ -133,6 +134,7 @@ export default function Layout() {
         </div>
         <div className="wrap foot-note">
           <span>Mississauga Assembly Sunday School</span>
+          <span><Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Terms of use</Link></span>
           <DeveloperCredit />
         </div>
       </footer>

@@ -157,6 +157,7 @@ test("question moderation and private prayer from visitor through administrator 
   await page
     .getByRole("textbox", { name: "Prayer request" })
     .fill("Please remember our family on our journey.");
+  await page.getByLabel("I agree to this use of my submission.").check();
   await page.getByRole("button", { name: "Send private request" }).click();
   await expect(
     page.getByRole("heading", {
@@ -168,6 +169,7 @@ test("question moderation and private prayer from visitor through administrator 
   await page
     .getByRole("textbox", { name: "Your question" })
     .fill("What does it mean to show mercy?");
+  await page.getByLabel("I agree to this use of my submission.").check();
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(
     page.getByRole("heading", {

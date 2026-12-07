@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 export const titles: Record<string, string> = {
   "/": "Home",
+  "/privacy": "Privacy policy",
+  "/terms": "Terms of use",
   "/lessons": "Weekly lessons",
   "/challenges": "Memory challenges",
   "/events": "Events & gallery",

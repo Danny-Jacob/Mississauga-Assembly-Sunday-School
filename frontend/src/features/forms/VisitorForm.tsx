@@ -44,6 +44,7 @@ export default function VisitorForm({ prayer = false }: { prayer?: boolean }) {
   const say = useToast();
   const [done, setDone] = useState(false);
   const [problem, setProblem] = useState("");
+  const [consent, setConsent] = useState(false);
   const lock = useRef(false);
   const retry = useRef<{ payload: string; submissionId: string } | null>(null);
   const {
@@ -70,6 +71,10 @@ export default function VisitorForm({ prayer = false }: { prayer?: boolean }) {
     : "Your question has been sent for review.";
   async function submit(v: Values) {
     if (lock.current) return;
+    if (!consent) {
+      setProblem("Please agree to the privacy notice before sending.");
+      return;
+    }
     lock.current = true;
     setProblem("");
     try {
@@ -96,6 +101,7 @@ export default function VisitorForm({ prayer = false }: { prayer?: boolean }) {
       });
       retry.current = null;
       reset();
+      setConsent(false);
       setDone(true);
       say(confirm);
     } catch (e) {
@@ -204,6 +210,17 @@ export default function VisitorForm({ prayer = false }: { prayer?: boolean }) {
         <label className="trap" aria-hidden="true">
           Website
           <input {...register("website")} tabIndex={-1} autoComplete="off" />
+        </label>
+        <p className="hint">
+          {prayer
+            ? "Authorized administrators will receive your private request and may use your email to follow up."
+            : "Administrators review questions and may publish edited wording and an answer. Your submitted name is not published."}{" "}
+          If you are under 13, ask a parent or guardian to review and submit this with you. Read our{" "}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy policy</a>.
+        </p>
+        <label className="check">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          I agree to this use of my submission.
         </label>
         {problem && (
           <p className="field-error" role="alert">
